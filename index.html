@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>包括的支援加算 判定 & 収益シミュレーター</title>
+    <style>
+        body { 
+            font-family: 'Helvetica Neue', Arial, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            max-width: 650px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background-color: #f0f2f5; 
+            text-align: left; 
+        }
+        .card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            margin-bottom: 20px; 
+        }
+        h1 { 
+            font-size: 1.3rem; 
+            color: #1a3a5f; 
+            border-left: 6px solid #e74c3c; 
+            padding-left: 12px; 
+            margin-bottom: 20px; 
+        }
+        h2 { 
+            font-size: 1rem; 
+            margin-top: 25px; 
+            color: #2c3e50; 
+            background: #ecf0f1; 
+            padding: 10px; 
+            border-radius: 4px; 
+        }
+        .form-group { 
+            margin-bottom: 15px; 
+            padding: 10px 0; 
+            border-bottom: 1px solid #f0f0f0; 
+        }
+        label { 
+            display: block; 
+            font-weight: bold; 
+            margin-bottom: 8px; 
+        }
+        select, input { 
+            width: 100%; 
+            padding: 12px; 
+            border-radius: 6px; 
+            border: 1px solid #ccc; 
+            box-sizing: border-box; 
+            font-size: 1rem;
+        }
+        .checkbox-group { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            margin-bottom: 8px; 
+            padding: 10px; 
+            background: #fafafa; 
+            border-radius: 6px; 
+            cursor: pointer;
+        }
+        .checkbox-group input[type="checkbox"] { 
+            width: 20px; 
+            height: 20px; 
+            flex-shrink: 0;
+        }
+        button { 
+            width: 100%; 
+            padding: 18px; 
+            background: #e74c3c; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 1.2rem; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 25px; 
+        }
+        button:hover { background: #c0392b; }
+        
+        /* 判定結果エリア */
+        #result { 
+            margin-top: 25px; 
+            padding: 20px; 
+            border-radius: 8px; 
+            display: none; 
+        }
+        .success { background-color: #e8f5e9; border: 2px solid #2e7d32; color: #1b5e20; }
+        .danger { background-color: #ffebee; border: 2px solid #c62828; color: #b71c1c; }
+        
+        /* シミュレーション表示 */
+        .revenue-box {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 6px;
+            color: #0d47a1;
+        }
+        .revenue-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #d32f2f;
+        }
+
+        .alert-box { 
+            background: #fff3cd; 
+            border: 1px solid #ffeeba; 
+            color: #856404; 
+            padding: 15px; 
+            border-radius: 6px; 
+            margin-top: 15px; 
+            font-size: 0.9rem; 
+        }
+        .record-sample { 
+            background: #ffffff; 
+            border-left: 4px solid #3498db; 
+            padding: 12px; 
+            margin-top: 10px; 
+            font-family: monospace; 
+            font-size: 0.9rem; 
+            color: #2980b9; 
+            word-break: break-all; 
+        }
+        .search-box { 
+            margin-bottom: 12px; 
+            padding: 12px; 
+            border: 2px solid #3498db; 
+            border-radius: 6px; 
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>包括的支援加算 判定 & 収益試算</h1>
+    
+    <div class="alert-box">
+        <strong>⚠️ 管理者へのメッセージ</strong><br>
+        このアプリは「データ構造」を独立させています。2026年6月の改定等で点数や病名が変わっても、<strong>ソースコード下部の「更新用データ」を一行書き換えるだけで永続的に対応可能</strong>な設計です。
+    </div>
+
+    <div id="app-form">
+        <h2>0. 収益シミュレーション設定</h2>
+        <div class="form-group">
+            <label>同様の状態の患者人数（想定）</label>
+            <input type="number" id="patient_count" value="1" min="1" placeholder="例: 10">
+            <small>※加算150点を月2回算定した場合の年間収益を算出します</small>
+        </div>
+
+        <h2>1. 客観的指標</h2>
+        <div class="form-group">
+            <label>障害支援区分</label>
+            <select id="disability_level">
+                <option value="0">未取得 / 区分1〜2</option>
+                <option value="3">区分3以上</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>認知症日常生活自立度</label>
+            <select id="dementia_level">
+                <option value="none">自立 / ランクⅠ〜Ⅱb</option>
+                <option value="III">ランクⅢa・Ⅲb</option>
+                <option value="IV">ランクⅣ・M</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>GAF尺度 (精神の支障度)</label>
+            <input type="number" id="gaf_score" placeholder="50以下が対象目安" min="1" max="100">
+        </div>
+
+        <h2>2. 病名・状態 (別表第7・8)</h2>
+        <input type="text" id="search-disease" class="search-box" placeholder="検索 (例: パーキンソン, 褥瘡)" onkeyup="filterDiseases()">
+        <div id="disease-list" style="max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px; padding: 10px; background: #fff;"></div>
+
+        <h2>3. 精神症状・生活の困難さ</h2>
+        <div id="mental-list"></div>
+
+        <button onclick="checkEligibility()">算定可否 & 収益試算を実行</button>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+/**
+ * 🛠️ [更新用データ] 
+ * 制度改定時はここを書き換えるだけでOKです。
+ */
+const masterData = {
+    "point_value": 150, // 包括的支援加算の点数 (2026年改定時に変更可能)
+    "diseases": [
+        { "id": "v7_1", "label": "末期の悪性腫瘍", "keywords": "がん末期、緩和ケア" },
+        { "id": "v7_2", "label": "多発性硬化症", "keywords": "指定難病" },
+        { "id": "v7_3", "label": "重症筋無力症", "keywords": "指定難病" },
+        { "id": "v7_4", "label": "スモン", "keywords": "キノホルム" },
+        { "id": "v7_5", "label": "筋萎縮性側索硬化症 (ALS)", "keywords": "指定難病" },
+        { "id": "v7_6", "label": "脊髄小脳変性症", "keywords": "指定難病" },
+        { "id": "v7_7", "label": "ハンチントン病", "keywords": "指定難病" },
+        { "id": "v7_8", "label": "進行性筋ジストロフィー症", "keywords": "指定難病" },
+        { "id": "v7_9", "label": "パーキンソン病関連疾患", "keywords": "ヤール3以上かつ生活機能2以上" },
+        { "id": "v7_10", "label": "多系統萎縮症", "keywords": "線条体黒質変性、シャイドレーガー" },
+        { "id": "v7_11", "label": "プリオン病", "keywords": "ヤコブ病" },
+        { "id": "v7_12", "label": "亜急性硬化性全脳炎 (SSPE)", "keywords": "はしか" },
+        { "id": "v7_13", "label": "ライソゾーム病", "keywords": "先天代謝異常" },
+        { "id": "v7_14", "label": "副腎白質ジストロフィー", "keywords": "脱髄" },
+        { "id": "v7_15", "label": "脊髄性筋萎縮症 (SMA)", "keywords": "指定難病" },
+        { "id": "v7_16", "label": "球脊髄性筋萎縮症 (SBMA)", "keywords": "ケネディ病" },
+        { "id": "v7_17", "label": "慢性炎症性脱髄性多発神経炎 (CIDP)", "keywords": "指定難病" },
+        { "id": "v7_18", "label": "後天性免疫不全症候群 (HIV)", "keywords": "エイズ" },
+        { "id": "v7_19", "label": "頸髄損傷", "keywords": "四肢麻痺" },
+        { "id": "v7_20", "label": "人工呼吸器を使用している状態", "keywords": "NPPV含む" },
+        { "id": "v8_1", "label": "在宅自己注射管理 (インスリン等)", "keywords": "自己注射" },
+        { "id": "v8_2", "label": "真皮を超える褥瘡 (床ずれ)", "keywords": "ステージ3以上" },
+        { "id": "v8_4", "label": "留置カテーテル・人工肛門等", "keywords": "バルーン、ストーマ" }
+    ],
+    "mental_conditions": [
+        { "id": "m1", "label": "服薬管理が困難 (飲み忘れ・拒薬等)", "keywords": "コンプライアンス低下" },
+        { "id": "m2", "label": "日常生活に著しい支障 (不潔行為等)", "keywords": "ADL低下" },
+        { "id": "m3", "label": "適切な食事摂取が困難", "keywords": "拒食" },
+        { "id": "m4", "label": "社会生活が著しく困難 / 虐待の疑い", "keywords": "孤立" }
+    ]
+};
+
+// UI生成
+const diseaseList = document.getElementById('disease-list');
+masterData.diseases.forEach(d => {
+    diseaseList.innerHTML += `<div class="checkbox-group disease-item"><input type="checkbox" id="${d.id}"><label for="${d.id}">${d.label}</label></div>`;
+});
+const mentalList = document.getElementById('mental-list');
+masterData.mental_conditions.forEach(m => {
+    mentalList.innerHTML += `<div class="checkbox-group"><input type="checkbox" id="${m.id}"><label for="${m.id}">${m.label}</label></div>`;
+});
+
+function filterDiseases() {
+    const term = document.getElementById('search-disease').value.toLowerCase();
+    const items = document.querySelectorAll('.disease-item');
+    masterData.diseases.forEach((d, i) => {
+        items[i].style.display = (d.label.includes(term) || d.keywords.includes(term)) ? 'flex' : 'none';
+    });
+}
+
+function checkEligibility() {
+    let isEligible = false;
+    let reasons = [];
+    const pCount = parseInt(document.getElementById('patient_count').value) || 0;
+
+    // 判定ロジック
+    if (document.getElementById('disability_level').value >= 3) { isEligible = true; reasons.push("障害支援区分3以上"); }
+    if (["III", "IV"].includes(document.getElementById('dementia_level').value)) { isEligible = true; reasons.push("認知症自立度ランクⅢ以上"); }
+    const gaf = document.getElementById('gaf_score').value;
+    if (gaf && gaf <= 50) { isEligible = true; reasons.push(`GAF尺度${gaf}`); }
+    masterData.diseases.forEach(d => { if (document.getElementById(d.id).checked) { isEligible = true; reasons.push(d.label); } });
+    masterData.mental_conditions.forEach(m => { if (document.getElementById(m.id).checked) { isEligible = true; reasons.push(m.label); } });
+
+    const resultDiv = document.getElementById('result');
+    resultDiv.style.display = 'block';
+
+    if (isEligible) {
+        // 収益計算 (点数 * 10円 * 月2回 * 12ヶ月 * 人数)
+        const annualRevenue = masterData.point_value * 10 * 2 * 12 * pCount;
+        resultDiv.className = 'success';
+        resultDiv.innerHTML = `
+            <strong>✅ 算定対象（要件合致）</strong><br>
+            包括的支援加算(${masterData.point_value}点)が算定可能です。<br>
+            
+            <div class="revenue-box">
+                <strong>📈 収益シミュレーション (${pCount}名分)</strong><br>
+                月2回訪問時の年間増収見込み：<br>
+                <span class="revenue-value">¥${annualRevenue.toLocaleString()}</span> / 年
+            </div>
+            
+            <div class="record-sample">
+                【根拠】${reasons.join('、')}に該当し、医学的な包括支援が必要なため算定。
+            </div>
+        `;
+    } else {
+        resultDiv.className = 'danger';
+        resultDiv.innerHTML = `<strong>❌ 算定非対象</strong><br>要件を満たしていません。一律算定は個別指導・返還のリスクがあります。`;
+    }
+    resultDiv.scrollIntoView({behavior: "smooth"});
+}
+</script>
+</body>
+</html>
